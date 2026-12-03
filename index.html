@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -45,9 +44,9 @@
       document.getElementById('heading').textContent = "Chargement de l'icône...";
       document.getElementById('status').textContent = "Récupération de l'icône en cours...";
 
-      fetch(https://allorigins.win{encodeURIComponent(targetUrl)})
-        .then(res => res.json())
-        .then(data => {
+      fetch("https://allorigins.win" + encodeURIComponent(targetUrl))
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
           const doc = new DOMParser().parseFromString(data.contents, 'text/html');
           const h1 = doc.querySelector('h1');
           if (h1 && h1.textContent.trim()) {
@@ -62,11 +61,11 @@
           }
           document.getElementById('status').textContent = "Icône chargée ! Redirection dans 5 secondes...";
         })
-        .catch(() => {
+        .catch(function() {
           document.getElementById('status').textContent = "Redirection vers Goldcap...";
         })
-        .finally(() => {
-          setTimeout(() => {
+        .finally(function() {
+          setTimeout(function() {
             window.location.replace(targetUrl);
           }, 5000);
         });
