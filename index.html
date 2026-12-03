@@ -9,10 +9,10 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: #121417; color: #e4e6eb; }
     
-    /* Mode plein écran pour le site cible */
+    /* Mode plein Ã©cran pour le site cible */
     #frame { display: none; width: 100%; height: 100%; border: none; }
 
-    /* Interface générateur (affichée si pas de paramètre ?url=) */
+    /* Interface gÃ©nÃ©rateur (affichÃ©e si pas de paramÃ¨tre ?url=) */
     #generator {
       display: flex; flex-direction: column; justify-content: center;
       max-width: 480px; margin: 0 auto; padding: 24px; min-height: 100vh;
@@ -39,12 +39,12 @@
 </head>
 <body>
 
-  <!-- Interface mobile de génération -->
+  <!-- Interface mobile de gÃ©nÃ©ration -->
   <div id="generator">
-    <h1>Épingler une page Goldcap</h1>
-    <p>Collez l'adresse complète d'un objet Goldcap. Le titre et l'icône seront récupérés automatiquement.</p>
+    <h1>Ã‰pingler une page Goldcap</h1>
+    <p>Collez l'adresse complÃ¨te d'un objet Goldcap. Le titre et l'icÃ´ne seront rÃ©cupÃ©rÃ©s automatiquement.</p>
     <input type="url" id="raw-url" placeholder="https://goldcap.gg..." required>
-    <button onclick="openPinnedPage()">Ouvrir la page prête à épingler</button>
+    <button onclick="openPinnedPage()">Ouvrir la page prÃªte Ã  Ã©pingler</button>
     <button class="secondary-btn" onclick="generateLink()">Copier le lien uniquement</button>
     <div id="result-box"></div>
   </div>
@@ -57,13 +57,13 @@
     const targetUrl = params.get('url');
 
     if (targetUrl) {
-      // Bascule en mode plein écran
+      // Bascule en mode plein Ã©cran
       document.getElementById('generator').style.display = 'none';
       const frame = document.getElementById('frame');
       frame.style.display = 'block';
       frame.src = targetUrl;
 
-      // Récupération automatique du titre et de l'icône WoW
+      // RÃ©cupÃ©ration automatique du titre et de l'icÃ´ne WoW
       fetch(https://allorigins.win{encodeURIComponent(targetUrl)})
         .then(res => res.json())
         .then(data => {
@@ -104,7 +104,7 @@
       navigator.clipboard.writeText(finalUrl);
       const box = document.getElementById('result-box');
       box.style.display = 'block';
-      box.innerHTML = <strong>Lien copié dans le presse-papiers :</strong><br><br>${finalUrl};
+      box.innerHTML = <strong>Lien copiÃ© dans le presse-papiers :</strong><br><br>${finalUrl};
     }
   </script>
 </body>
