@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -9,65 +10,115 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: #121417; color: #e4e6eb; }
     #container {
-      display: flex; flex-direction: column; justify-content: center;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
       max-width: 480px; margin: 0 auto; padding: 24px; min-height: 100vh;
+    }
+    #preview-icon {
+      width: 64px; height: 64px; border-radius: 12px; border: 2px solid #f5b942;
+      margin-bottom: 16px; display: none; object-fit: cover;
     }
     h1 { font-size: 1.4rem; margin-bottom: 8px; color: #f5b942; }
     p { font-size: 0.95rem; color: #9aa0a6; margin-bottom: 20px; line-height: 1.4; }
+    form, #action-area { width: 100%; }
     input {
       width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #30343a;
       background: #1e2126; color: #fff; font-size: 1rem; margin-bottom: 12px;
     }
-    button {
-      width: 100%; padding: 14px; border-radius: 10px; border: none;
-      background: #f5b942; color: #121417; font-weight: bold; font-size: 1rem; cursor: pointer;
+    button, a.btn {
+      display: block; width: 100%; padding: 14px; border-radius: 10px; border: none;
+      background: #f5b942; color: #121417; font-weight: bold; font-size: 1rem;
+      cursor: pointer; text-decoration: none; text-align: center;
     }
   </style>
 </head>
 <body>
 
   <div id="container">
+    <img id="preview-icon" alt="Icône de l'objet">
     <h1 id="heading">Épingler une page Goldcap</h1>
     <p id="status">Collez le lien d'un objet Goldcap ci-dessous :</p>
+
     <form id="form-area" method="GET" action="">
       <input type="url" name="url" id="raw-url" placeholder="https://goldcap.gg..." required>
       <button type="submit">Lancer</button>
     </form>
+
+    <div id="action-area" style="display: none;">
+      <a id="open-link" class="btn" href="#">Ouvrir sur Goldcap</a>
+    </div>
   </div>
 
   <script>
     const params = new URLSearchParams(window.location.search);
     const targetUrl = params.get('url');
 
+    function setFavicon(url) {
+      // Force le navigateur (notamment Firefox) à rafraîchir le favicon en recréant la balise
+      const oldIcon = document.getElementById('favicon');
+      if (oldIcon) oldIcon.remove();
+
+      const newIcon = document.createElement('link');
+      newIcon.id = 'favicon';
+      newIcon.rel = 'icon';
+      newIcon.href = url;
+      document.head.appendChild(newIcon);
+
+      document.getElementById('apple-icon').href = url;
+      const preview = document.getElementById('preview-icon');
+      preview.src = url;
+      preview.style.display = 'block';
+    }
+
     if (targetUrl) {
       document.getElementById('form-area').style.display = 'none';
+      document.getElementById('action-area').style.display = 'block';
+      document.getElementById('open-link').href = targetUrl;
       document.getElementById('heading').textContent = "Chargement de l'icône...";
-      document.getElementById('status').textContent = "Récupération de l'icône en cours...";
+      document.getElementById('status').textContent = "Récupération des infos de l'objet...";
 
-      fetch("https://allorigins.win" + encodeURIComponent(targetUrl))
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-          const doc = new DOMParser().parseFromString(data.contents, 'text/html');
+      // Utilisation de corsproxy.io (plus rapide et fiable que allorigins sur Next.js)
+      fetch("https://corsproxy.io?" + encodeURIComponent(targetUrl))
+        .then(function(res) { return res.text(); })
+        .then(function(html) {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+
+          // 1. Titre de l'objet
+          const ogTitle = doc.querySelector('meta[property="og:title"]');
           const h1 = doc.querySelector('h1');
-          if (h1 && h1.textContent.trim()) {
-            document.title = h1.textContent.trim();
-            document.getElementById('heading').textContent = h1.textContent.trim();
+          const itemTitle = (h1 && h1.textContent.trim()) || (ogTitle && ogTitle.content);
+          if (itemTitle) {
+            document.title = itemTitle;
+            document.getElementById('heading').textContent = itemTitle;
           }
 
-          const iconImg = doc.querySelector('img[src*="://worldofwarcraft.com"]');
-          if (iconImg) {
-            document.getElementById('favicon').href = iconImg.src;
-            document.getElementById('apple-icon').href = iconImg.src;
+          // 2. Recherche de l'icône (WoW render, Zamimg, ou og:image)
+          let iconSrc = null;
+          const wowImg = doc.querySelector('img[src*="://worldofwarcraft.com"], img[src*="://zamimg.com"]');
+          const ogImg = doc.querySelector('meta[property="og:image"]');
+
+          if (wowImg) {
+            iconSrc = wowImg.getAttribute('src');
+            // Si Next.js encapsule l'URL dans /_next/image?url=...
+            if (iconSrc.includes('_next/image')) {
+              const imgParams = new URLSearchParams(iconSrc.split('?')[1]);
+              if (imgParams.get('url')) iconSrc = imgParams.get('url');
+            }
+          } else if (ogImg && ogImg.content) {
+            iconSrc = ogImg.content;
           }
-          document.getElementById('status').textContent = "Icône chargée ! Redirection dans 5 secondes...";
+
+          if (iconSrc) {
+            if (iconSrc.startsWith('/')) iconSrc = 'https://goldcap.gg' + iconSrc;
+            setFavicon(iconSrc);
+
+            document.getElementById('status').textContent = "Icône prête
+ ! Épinglez cet onglet maintenant, puis cliquez ci-dessous.";
+          } else {
+            document.getElementById('status').textContent = "Icône introuvable dans la page (proxy bloqué ou page dynamique).";
+          }
         })
-        .catch(function() {
-          document.getElementById('status').textContent = "Redirection vers Goldcap...";
-        })
-        .finally(function() {
-          setTimeout(function() {
-            window.location.replace(targetUrl);
-          }, 5000);
+        .catch(function(err) {
+          document.getElementById('status').textContent = "Impossible de récupérer l'icône : " + err.message;
         });
     }
   </script>
