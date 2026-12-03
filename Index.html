@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Goldcap Pin</title>
+  <link id="favicon" rel="icon" href="https://goldcap.gg">
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: #121417; color: #e4e6eb; }
+    
+    /* Mode plein écran pour le site cible */
+    #frame { display: none; width: 100%; height: 100%; border: none; }
+
+    /* Interface générateur (affichée si pas de paramètre ?url=) */
+    #generator {
+      display: flex; flex-direction: column; justify-content: center;
+      max-width: 480px; margin: 0 auto; padding: 24px; min-height: 100vh;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 8px; color: #f5b942; }
+    p { font-size: 0.9rem; color: #9aa0a6; margin-bottom: 20px; line-height: 1.4; }
+    input {
+      width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #30343a;
+      background: #1e2126; color: #fff; font-size: 1rem; margin-bottom: 12px;
+    }
+    input:focus { outline: none; border-color: #f5b942; }
+    button {
+      width: 100%; padding: 14px; border-radius: 10px; border: none;
+      background: #f5b942; color: #121417; font-weight: bold; font-size: 1rem;
+      cursor: pointer; margin-bottom: 10px;
+    }
+    button:active { opacity: 0.85; }
+    #result-box {
+      display: none; margin-top: 16px; padding: 14px; border-radius: 10px;
+      background: #1e2126; border: 1px solid #30343a; word-break: break-all; font-size: 0.85rem;
+    }
+    .secondary-btn { background: #2c313a; color: #fff; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- Interface mobile de génération -->
+  <div id="generator">
+    <h1>Épingler une page Goldcap</h1>
+    <p>Collez l'adresse complète d'un objet Goldcap. Le titre et l'icône seront récupérés automatiquement.</p>
+    <input type="url" id="raw-url" placeholder="https://goldcap.gg..." required>
+    <button onclick="openPinnedPage()">Ouvrir la page prête à épingler</button>
+    <button class="secondary-btn" onclick="generateLink()">Copier le lien uniquement</button>
+    <div id="result-box"></div>
+  </div>
+
+  <!-- Cadre d'affichage de la page cible -->
+  <iframe id="frame" src=""></iframe>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const targetUrl = params.get('url');
+
+    if (targetUrl) {
+      // Bascule en mode plein écran
+      document.getElementById('generator').style.display = 'none';
+      const frame = document.getElementById('frame');
+      frame.style.display = 'block';
+      frame.src = targetUrl;
+
+      // Récupération automatique du titre et de l'icône WoW
+      fetch(https://allorigins.win{encodeURIComponent(targetUrl)})
+        .then(res => res.json())
+        .then(data => {
+          const doc = new DOMParser().parseFromString(data.contents, 'text/html');
+
+          const h1 = doc.querySelector('h1');
+          if (h1 && h1.textContent.trim()) {
+            document.title = h1.textContent.trim();
+          } else if (doc.title) {
+            document.title = doc.title.split(' price in ')[0];
+          }
+
+          const iconImg = doc.querySelector('img[src*="://worldofwarcraft.com"]');
+          if (iconImg) {
+            document.getElementById('favicon').href = iconImg.src;
+          }
+        })
+        .catch(() => {
+          document.title = "Goldcap";
+        });
+    }
+
+    function buildFinalUrl() {
+      const raw = document.getElementById('raw-url').value.trim();
+      if (!raw) return null;
+      const baseUrl = window.location.origin + window.location.pathname;
+      return ${baseUrl}?url=${encodeURIComponent(raw)};
+    }
+
+    function openPinnedPage() {
+      const finalUrl = buildFinalUrl();
+      if (finalUrl) window.location.href = finalUrl;
+    }
+
+    function generateLink() {
+      const finalUrl = buildFinalUrl();
+      if (!finalUrl) return;
+      navigator.clipboard.writeText(finalUrl);
+      const box = document.getElementById('result-box');
+      box.style.display = 'block';
+      box.innerHTML = <strong>Lien copié dans le presse-papiers :</strong><br><br>${finalUrl};
+    }
+  </script>
+</body>
+</html>
