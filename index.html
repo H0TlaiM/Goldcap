@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Goldcap Pin</title>
   <link id="favicon" rel="icon" href="https://goldcap.gg">
+  <link id="apple-icon" rel="apple-touch-icon" href="https://goldcap.gg">
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: #121417; color: #e4e6eb; }
@@ -42,22 +43,29 @@
     if (targetUrl) {
       document.getElementById('form-area').style.display = 'none';
       document.getElementById('heading').textContent = "Chargement de l'icône...";
-      document.getElementById('status').textContent = "Redirection vers Goldcap dans un instant...";
+      document.getElementById('status').textContent = "Vous pouvez maintenant épingler cette page (redirection dans 5s)...";
 
       fetch(https://allorigins.win{encodeURIComponent(targetUrl)})
         .then(res => res.json())
         .then(data => {
           const doc = new DOMParser().parseFromString(data.contents, 'text/html');
           const h1 = doc.querySelector('h1');
-          if (h1 && h1.textContent.trim()) document.title = h1.textContent.trim();
+          if (h1 && h1.textContent.trim()) {
+            document.title = h1.textContent.trim();
+            document.getElementById('heading').textContent = h1.textContent.trim();
+          }
 
-          const iconImg = doc.querySelector('img[src*="://worldofwarcraft.com"]');
-          if (iconImg) document.getElementById('favicon').href = iconImg.src;
+          const iconImg = doc.querySelector('img[src*="render.worldofwarcraft.com"]');
+          if (iconImg) {
+            document.getElementById('favicon').href = iconImg.src;
+            document.getElementById('apple-icon').href = iconImg.src;
+          }
         })
+        .catch(err => console.error("Erreur de récupération :", err))
         .finally(() => {
           setTimeout(() => {
             window.location.replace(targetUrl);
-          }, 1500);
+          }, 5000);
         });
     }
 
