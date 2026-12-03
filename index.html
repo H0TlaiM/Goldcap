@@ -53,17 +53,19 @@
     const targetUrl = params.get('url');
 
     function setFavicon(url) {
-      // Force le navigateur (notamment Firefox) à rafraîchir le favicon en recréant la balise
-      const oldIcon = document.getElementById('favicon');
-      if (oldIcon) oldIcon.remove();
+      document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
 
       const newIcon = document.createElement('link');
-      newIcon.id = 'favicon';
       newIcon.rel = 'icon';
+      newIcon.type = 'image/jpeg';
       newIcon.href = url;
       document.head.appendChild(newIcon);
 
-      document.getElementById('apple-icon').href = url;
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = url;
+      document.head.appendChild(appleIcon);
+
       const preview = document.getElementById('preview-icon');
       preview.src = url;
       preview.style.display = 'block';
@@ -73,53 +75,43 @@
       document.getElementById('form-area').style.display = 'none';
       document.getElementById('action-area').style.display = 'block';
       document.getElementById('open-link').href = targetUrl;
-      document.getElementById('heading').textContent = "Chargement de l'icône...";
-      document.getElementById('status').textContent = "Récupération des infos de l'objet...";
 
-      // Utilisation de corsproxy.io (plus rapide et fiable que allorigins sur Next.js)
-      fetch("https://corsproxy.io?" + encodeURIComponent(targetUrl))
-        .then(function(res) { return res.text(); })
-        .then(function(html) {
-          const doc = new DOMParser().parseFromString(html, 'text/html');
+      // Extrait l'ID de l'objet depuis l'URL (ex: /items/248820)
+      const match = targetUrl.match(/\/items\/(\d+)/);
 
-          // 1. Titre de l'objet
-          const ogTitle = doc.querySelector('meta[property="og:title"]');
-          const h1 = doc.querySelector('h1');
-          const itemTitle = (h1 && h1.textContent.trim()) || (ogTitle && ogTitle.content);
-          if (itemTitle) {
-            document.title = itemTitle;
-            document.getElementById('heading').textContent = itemTitle;
-          }
+      if (match && match[1]) {
+        const itemId = match[1];
+        document.getElementById('heading').textContent = "Objet #" + itemId;
+        document.getElementById('status').textContent = "Récupération de l'icône WoW...";
 
-          // 2. Recherche de l'icône (WoW render, Zamimg, ou og:image)
-          let iconSrc = null;
-          const wowImg = doc.querySelector('img[src*="://worldofwarcraft.com"], img[src*="://zamimg.com"]');
-          const ogImg = doc.querySelector('meta[property="og:image"]');
-
-          if (wowImg) {
-            iconSrc = wowImg.getAttribute('src');
-            // Si Next.js encapsule l'URL dans /_next/image?url=...
-            if (iconSrc.includes('_next/image')) {
-              const imgParams = new URLSearchParams(iconSrc.split('?')[1]);
-              if (imgParams.get('url')) iconSrc = imgParams.get('url');
+        // Interroge l'API tooltip publique de Wowhead (supporte CORS nativement)
+        fetch("https://wowhead.com" + itemId + "?dataEnv=1&locale=frFR")
+          .then(function(res) {
+            if (!res.ok) throw new Error("Objet introuvable");
+            return res.json();
+          })
+          .then(function(data) {
+            if (data.name) {
+              document.title = data.name;
+              document.getElementById('heading').textContent = data.name;
             }
-          } else if (ogImg && ogImg.content) {
-            iconSrc = ogImg.content;
-          }
+            if (data.icon) {
+              const iconUrl = "https://zamimg.com" + data.icon + ".jpg";
+              setFavicon(iconUrl);
 
-          if (iconSrc) {
-            if (iconSrc.startsWith('/')) iconSrc = 'https://goldcap.gg' + iconSrc;
-            setFavicon(iconSrc);
-
-            document.getElementById('status').textContent = "Icône prête
- ! Épinglez cet onglet maintenant, puis cliquez ci-dessous.";
-          } else {
-            document.getElementById('status').textContent = "Icône introuvable dans la page (proxy bloqué ou page dynamique).";
-          }
-        })
-        .catch(function(err) {
-          document.getElementById('status').textContent = "Impossible de récupérer l'icône : " + err.message;
-        });
+              document.getElementById('status').textContent = "Icône 
+chargée ! Épinglez l'onglet maintenant, puis cliquez ci-dessous.";
+            } else {
+              document.getElementById('status').textContent = "Icône non disponible pour cet ID.";
+            }
+          })
+          .catch(function(err) {
+            document.getElementById('status').textContent = "Erreur API Wowhead : " + err.message;
+          });
+      } else {
+        document.getElementById('heading').textContent = "Lien Goldcap prêt";
+        document.getElementById('status').textContent = "Aucun ID d'objet détecté dans l'URL.";
+      }
     }
   </script>
 </body>
