@@ -30,10 +30,10 @@
   <div id="container">
     <h1 id="heading">Épingler une page Goldcap</h1>
     <p id="status">Collez le lien d'un objet Goldcap ci-dessous :</p>
-    <div id="form-area">
-      <input type="text" id="raw-url" placeholder="https://goldcap.gg...">
-      <button type="button" onclick="launch()">Lancer</button>
-    </div>
+    <form id="form-area" method="GET" action="">
+      <input type="url" name="url" id="raw-url" placeholder="https://goldcap.gg..." required>
+      <button type="submit">Lancer</button>
+    </form>
   </div>
 
   <script>
@@ -43,7 +43,7 @@
     if (targetUrl) {
       document.getElementById('form-area').style.display = 'none';
       document.getElementById('heading').textContent = "Chargement de l'icône...";
-      document.getElementById('status').textContent = "Vous pouvez maintenant épingler cette page (redirection dans 5s)...";
+      document.getElementById('status').textContent = "Récupération de l'icône en cours...";
 
       fetch(https://allorigins.win{encodeURIComponent(targetUrl)})
         .then(res => res.json())
@@ -55,25 +55,21 @@
             document.getElementById('heading').textContent = h1.textContent.trim();
           }
 
-          const iconImg = doc.querySelector('img[src*="render.worldofwarcraft.com"]');
+          const iconImg = doc.querySelector('img[src*="://worldofwarcraft.com"]');
           if (iconImg) {
             document.getElementById('favicon').href = iconImg.src;
             document.getElementById('apple-icon').href = iconImg.src;
           }
+          document.getElementById('status').textContent = "Icône chargée ! Redirection dans 5 secondes...";
         })
-        .catch(err => console.error("Erreur de récupération :", err))
+        .catch(() => {
+          document.getElementById('status').textContent = "Redirection vers Goldcap...";
+        })
         .finally(() => {
           setTimeout(() => {
             window.location.replace(targetUrl);
           }, 5000);
         });
-    }
-
-    function launch() {
-      const raw = document.getElementById('raw-url').value.trim();
-      if (!raw) return;
-      const base = window.location.href.split('?')[0];
-      window.location.href = base + '?url=' + encodeURIComponent(raw);
     }
   </script>
 </body>
